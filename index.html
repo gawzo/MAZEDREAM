@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mazedream</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Reset & Fullscreen Pixel-Art Viewport Styling */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 0 !important;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050507;
+            color: #f4f1ea;
+        }
+
+        /* Main WebGL Canvas upscaled with crisp pixelated nearest-neighbor rendering */
+        #glCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            cursor: crosshair;
+        }
+
+        /* Transparent Sharp-Edged Pixel UI Overlays */
+        .ui-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+            pointer-events: auto;
+        }
+
+        .ui-overlay.hidden {
+            display: none !important;
+        }
+
+        .menu-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            padding: 28px 34px;
+            background: transparent;
+            border: 3px solid #f4f1ea;
+            box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.85);
+        }
+
+        .menu-header {
+            font-size: clamp(18px, 3vw, 28px);
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-shadow: 3px 3px 0px #000000;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .pixel-btn {
+            min-width: 240px;
+            padding: 14px 22px;
+            background: transparent;
+            border: 3px solid #f4f1ea;
+            color: #f4f1ea;
+            font-size: 13px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-shadow: 2px 2px 0px #000000;
+            box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.85);
+            transition: none;
+        }
+
+        .pixel-btn:hover {
+            background: #f4f1ea;
+            color: #08080c;
+            text-shadow: none;
+        }
+
+        .pixel-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Bottom-Right Corner Branding ("Mazedream" + "Developed by Gawzo") */
+        .corner-brand {
+            position: fixed;
+            right: 26px;
+            bottom: 24px;
+            z-index: 25;
+            text-align: right;
+            pointer-events: none;
+        }
+
+        .corner-brand.hidden {
+            display: none !important;
+        }
+
+        .brand-title {
+            font-size: clamp(22px, 3.6vw, 38px);
+            color: #ffffff;
+            text-shadow: 4px 4px 0px #000000;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .brand-sub {
+            font-size: clamp(10px, 1.3vw, 13px);
+            color: #d6cfc2;
+            text-shadow: 2px 2px 0px #000000;
+            letter-spacing: 1px;
+        }
+
+        /* Sharp Pixel Settings Rows */
+        .setting-row {
+            width: 100%;
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 11px;
+            color: #f4f1ea;
+            text-shadow: 2px 2px 0px #000000;
+        }
+
+        .setting-label-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pixel-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 14px;
+            background: transparent;
+            border: 2px solid #f4f1ea;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Sharp Pixel Seed Input Bar */
+        .seed-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            min-width: 260px;
+        }
+
+        .seed-label {
+            font-size: 10px;
+            color: #d6cfc2;
+            text-shadow: 2px 2px 0px #000000;
+            letter-spacing: 1px;
+        }
+
+        .seed-row {
+            display: flex;
+            gap: 6px;
+            width: 100%;
+        }
+
+        .pixel-input {
+            flex: 1;
+            min-width: 0;
+            padding: 11px 12px;
+            background: transparent;
+            border: 3px solid #f4f1ea;
+            color: #ffffff;
+            font-size: 12px;
+            letter-spacing: 1px;
+            outline: none;
+            box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.85);
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .pixel-input:focus {
+            background: transparent;
+            border-color: #ffe600;
+        }
+
+        .pixel-btn-small {
+            padding: 11px 12px;
+            background: transparent;
+            border: 3px solid #f4f1ea;
+            color: #f4f1ea;
+            font-size: 11px;
+            cursor: pointer;
+            text-shadow: 2px 2px 0px #000000;
+            box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.85);
+        }
+
+        .pixel-btn-small:hover {
+            background: #f4f1ea;
+            color: #08080c;
+            text-shadow: none;
+        }
+
+        .pixel-btn-small:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.85);
+        }
+
+        .pixel-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 20px;
+            background: #f4f1ea;
+            border: 2px solid #000000;
+            cursor: pointer;
+        }
+
+        .pixel-slider::-moz-range-thumb {
+            width: 16px;
+            height: 20px;
+            background: #f4f1ea;
+            border: 2px solid #000000;
+            cursor: pointer;
+        }
+
+        /* Sharp-Edged Pixel Debug Overlay (Toggled with TAB) */
+        .debug-hud {
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .debug-hud.hidden {
+            display: none !important;
+        }
+
+        .debug-stats {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            padding: 10px 14px;
+            background: transparent;
+            border: 2px solid #f4f1ea;
+            box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.85);
+            font-size: 11px;
+            line-height: 1.8;
+            color: #f4f1ea;
+            text-shadow: 2px 2px 0px #000000;
+        }
+
+        .debug-controls {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            padding: 10px 14px;
+            background: transparent;
+            border: 2px solid #f4f1ea;
+            box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.85);
+            font-size: 10px;
+            line-height: 1.9;
+            color: #d6cfc2;
+            text-shadow: 2px 2px 0px #000000;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Low-resolution WebGL rendering surface upscaled with nearest-neighbor pixelation -->
+    <canvas id="glCanvas"></canvas>
+
+    <!-- Toggleable Debug HUD (TAB key) -->
+    <div id="debugHud" class="debug-hud hidden">
+        <div class="debug-stats">
+            <div id="debugFps">FPS: 60</div>
+            <div id="debugCoords">Coords: X0.00 Y0.00 Z0.00</div>
+        </div>
+        <div class="debug-controls">
+            <div>WASD - move</div>
+            <div>SPACE - jump</div>
+            <div>SHIFT - crouch</div>
+            <div>MOUSE - look</div>
+            <div>ARROW KEYS - look</div>
+            <div>TAB - close debug layout</div>
+        </div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="mainMenu" class="ui-overlay">
+        <div class="menu-box">
+            <div class="seed-group">
+                <label for="seedInput" class="seed-label">MAZE SEED</label>
+                <div class="seed-row">
+                    <input id="seedInput" class="pixel-input" type="text" maxlength="16" placeholder="RANDOM SEED">
+                    <button id="btnRandomSeed" class="pixel-btn-small" title="Generate New Seed">NEW</button>
+                </div>
+            </div>
+            <button id="btnEnterIn" class="pixel-btn">Enter In</button>
+            <button id="btnMainSettings" class="pixel-btn">Settings</button>
+        </div>
+    </div>
+
+    <!-- Pause Menu Overlay (Opened via ESC) -->
+    <div id="pauseMenu" class="ui-overlay hidden">
+        <div class="menu-box">
+            <div class="menu-header">PAUSED</div>
+            <button id="btnResume" class="pixel-btn">Resume</button>
+            <button id="btnPauseSettings" class="pixel-btn">Settings</button>
+            <button id="btnQuit" class="pixel-btn">Quit</button>
+        </div>
+    </div>
+
+    <!-- Settings Overlay -->
+    <div id="settingsMenu" class="ui-overlay hidden">
+        <div class="menu-box">
+            <div class="menu-header">SETTINGS</div>
+
+            <div class="setting-row">
+                <div class="setting-label-line">
+                    <span>SENSITIVITY</span>
+                    <span id="valSensitivity">1.0x</span>
+                </div>
+                <input id="sliderSensitivity" class="pixel-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0">
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-label-line">
+                    <span>PIXEL HEIGHT</span>
+                    <span id="valPixelHeight">220p</span>
+                </div>
+                <input id="sliderPixelHeight" class="pixel-slider" type="range" min="120" max="360" step="20" value="220">
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-label-line">
+                    <span>FIELD OF VIEW</span>
+                    <span id="valFov">72</span>
+                </div>
+                <input id="sliderFov" class="pixel-slider" type="range" min="55" max="100" step="1" value="72">
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-label-line">
+                    <span>MOTION BLUR</span>
+                    <span id="valMotionBlur">1.0x</span>
+                </div>
+                <input id="sliderMotionBlur" class="pixel-slider" type="range" min="0.0" max="2.5" step="0.1" value="1.0">
+            </div>
+
+            <button id="btnSettingsBack" class="pixel-btn">Back</button>
+        </div>
+    </div>
+
+    <!-- Bottom-Right Corner Title & Randomized-Color Developer Credit -->
+    <div id="cornerBrand" class="corner-brand">
+        <div class="brand-title">Mazedream</div>
+        <div class="brand-sub">Developed by <span id="gawzoWord">Gawzo</span></div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * MAZEDREAM — VANILLA JS + WEBGL2 3D PIXELATED DUNGEON CRAWLER
+     * ============================================================================
+     */
+
+    (function () {
+        'use strict';
+
+        // ------------------------------------------------------------------------
+        // 1. ENGINE & GAMEPLAY CONFIGURATION
+        // ------------------------------------------------------------------------
+        const CONFIG = {
+            TARGET_PIXEL_HEIGHT: 220,     // Low-res internal vertical pixels for retro crispness
+            FOV_DEGREES: 72,              // Camera vertical FOV
+            CHUNK_SIZE: 16,               // 16x16 cells per procedural chunk
+            CELL_SIZE: 2.0,               // World units per maze cell
+            WALL_HEIGHT: 4.2,             // World units ceiling height
+            LOAD_RADIUS: 2,               // Chunk streaming radius around player
+            UNLOAD_RADIUS: 3,             // Chunk unload distance
+            WORLD_SEED: Math.floor(Math.random() * 0x7fffffff) || 13374209,
+            MAX_LIGHTS: 16,               // Max active dynamic torch point lights in shader
+
+            // Player Dimensions & Physics
+            PLAYER_RADIUS: 0.34,
+            PLAYER_HEIGHT_STAND: 1.75,
+            PLAYER_HEIGHT_CROUCH: 1.0,
+            EYE_HEIGHT_STAND: 1.55,
+            EYE_HEIGHT_CROUCH: 0.82,
+            MOVE_SPEED_STAND: 5.0,
+            MOVE_SPEED_CROUCH: 2.5,
+            ACCEL_GROUND: 52.0,
+            ACCEL_AIR: 18.0,
+            FRICTION_GROUND: 12.0,
+            FRICTION_AIR: 1.5,
+            GRAVITY: 21.0,
+            JUMP_VELOCITY: 7.2,
+
+            // Camera Feel
+            MOUSE_SENSITIVITY: 0.0024,
+            ARROW_LOOK_SPEED_YAW: 2.4,
+            ARROW_LOOK_SPEED_PITCH: 1.8,
+            MAX_ROLL_ANGLE: 0.055,        // Strafe tilt angle in radians (~3.15 deg)
+            BOB_FREQUENCY: 10.5,
+            BOB_AMPLITUDE: 0.045,
+            MOTION_BLUR_STRENGTH: 1.0     // Camera & movement velocity directional blur multiplier
+        };
+
+        // Converts arbitrary text or numeric seed string into a clean 32-bit unsigned integer
+        function hashSeedString(str) {
+            const cleaned = String(str || '').trim();
+            if (!cleaned) {
+                return (Math.floor(Math.random() * 0x7fffffff) + 1) >>> 0;
+            }
+            if (/^\d+$/.test(cleaned)) {
+                return (parseInt(cleaned, 10) >>> 0) || 1;
+            }
+            let h = 2166136261 >>> 0;
+            for (let i = 0; i < cleaned.length; i++) {
+                h ^= cleaned.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return (h >>> 0) || 1;
+        }
+
+        function generateRandomSeedCode() {
+            return String(Math.floor(10000000 + Math.random() * 89999999));
+        }
+
+        // ------------------------------------------------------------------------
+        // 2. DETERMINISTIC PRNG & HASHING
+        // ------------------------------------------------------------------------
+        function hash2D(x, y, seed = CONFIG.WORLD_SEED) {
+            let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+            h = (h ^ (h >>> 13)) >>> 0;
+            h = Math.imul(h, 1274126177) >>> 0;
+            return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+        }
+
+        function createSeededRNG(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0;
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        // ------------------------------------------------------------------------
+        // 3. 3D MATRIX MATH (COLUMN-MAJOR FOR WEBGL)
+        // ------------------------------------------------------------------------
+        const Mat4 = {
+            perspective(out, fovyRad, aspect, near, far) {
+                const f = 1.0 / Math.tan(fovyRad * 0.5);
+                const nf = 1.0 / (near - far);
+                out.fill(0);
+                out[0] = f / aspect;
+                out[5] = f;
+                out[10] = (far + near) * nf;
+                out[11] = -1.0;
+                out[14] = 2.0 * far * near * nf;
+                return out;
+            },
+
+            firstPersonView(out, eyeX, eyeY, eyeZ, yaw, pitch, roll) {
+                const cy = Math.cos(yaw);
+                const sy = Math.sin(yaw);
+                const cp = Math.cos(pitch);
+                const sp = Math.sin(pitch);
+
+                const fx = -sy * cp;
+                const fy = sp;
+                const fz = -cy * cp;
+
+                const rx0 = cy;
+                const ry0 = 0.0;
+                const rz0 = -sy;
+
+                const ux0 = ry0 * fz - rz0 * fy;
+                const uy0 = rz0 * fx - rx0 * fz;
+                const uz0 = rx0 * fy - ry0 * fx;
+
+                const cr = Math.cos(roll);
+                const sr = Math.sin(roll);
+
+                const rx = rx0 * cr + ux0 * sr;
+                const ry = ry0 * cr + uy0 * sr;
+                const rz = rz0 * cr + uz0 * sr;
+
+                const ux = ux0 * cr - rx0 * sr;
+                const uy = uy0 * cr - ry0 * sr;
+                const uz = uz0 * cr - rz0 * sr;
+
+                out[0] = rx;   out[4] = ry;   out[8]  = rz;   out[12] = -(rx * eyeX + ry * eyeY + rz * eyeZ);
+                out[1] = ux;   out[5] = uy;   out[9]  = uz;   out[13] = -(ux * eyeX + uy * eyeY + uz * eyeZ);
+                out[2] = -fx;  out[6] = -fy;  out[10] = -fz;  out[14] = (fx * eyeX + fy * eyeY + fz * eyeZ);
+                out[3] = 0.0;  out[7] = 0.0;  out[11] = 0.0;  out[15] = 1.0;
+                return out;
+            }
+        };
+
+        // ------------------------------------------------------------------------
+        // 4. WEBGL2 SHADERS (SOLID RANDOM COLOR + DYNAMIC TORCH LIGHTING)
+        // ------------------------------------------------------------------------
+        const WORLD_VS = `#version 300 es
+        precision highp float;
+
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 2) in vec3 aColor;
+
+        uniform mat4 uProj;
+        uniform mat4 uView;
+
+        out vec3 vWorldPos;
+        out vec3 vNormal;
+        out vec3 vColor;
+
+        void main() {
+            vWorldPos = aPos;
+            vNormal = aNormal;
+            vColor = aColor;
+            gl_Position = uProj * uView * vec4(aPos, 1.0);
+        }`;
+
+        const WORLD_FS = `#version 300 es
+        precision highp float;
+
+        in vec3 vWorldPos;
+        in vec3 vNormal;
+        in vec3 vColor;
+
+        uniform vec3 uCameraPos;
+        uniform float uTime;
+        uniform int uLightCount;
+        uniform vec4 uLights[${CONFIG.MAX_LIGHTS}];
+        uniform vec3 uLightColors[${CONFIG.MAX_LIGHTS}];
+
+        out vec4 fragColor;
+
+        void main() {
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(uCameraPos - vWorldPos);
+
+            vec3 litColor = vColor * 0.06;
+
+            float camDist = length(uCameraPos - vWorldPos);
+            vec3 camDir = normalize(uCameraPos - vWorldPos);
+            float lanternNdotL = max(dot(N, camDir), 0.0);
+            float lanternAtten = 1.0 / (1.0 + 0.14 * camDist + 0.065 * camDist * camDist);
+            float lanternFlicker = 0.96 + 0.04 * sin(uTime * 11.0);
+            litColor += vColor * vec3(1.0, 0.88, 0.72) * (0.25 + 0.75 * lanternNdotL) * lanternAtten * 0.95 * lanternFlicker;
+
+            for (int i = 0; i < ${CONFIG.MAX_LIGHTS}; i++) {
+                if (i >= uLightCount) break;
+
+                vec3 lightPos = uLights[i].xyz;
+                float seed = uLights[i].w;
+                vec3 lightCol = uLightColors[i];
+
+                vec3 toLight = lightPos - vWorldPos;
+                float dist = length(toLight);
+                if (dist > 14.0) continue;
+
+                vec3 L = toLight / max(dist, 0.0001);
+                float NdotL = max(dot(N, L), 0.0);
+
+                float flicker = 0.88
+                    + 0.07 * sin(uTime * 13.7 + seed * 19.3)
+                    + 0.05 * cos(uTime * 23.1 + seed * 7.1);
+
+                float atten = 1.0 / (1.0 + 0.22 * dist + 0.16 * dist * dist);
+                float edgeFade = clamp(1.0 - (dist / 14.0), 0.0, 1.0);
+                atten *= edgeFade * edgeFade;
+
+                vec3 H = normalize(L + V);
+                float spec = pow(max(dot(N, H), 0.0), 18.0) * 0.18;
+
+                litColor += (vColor * NdotL + vec3(spec)) * lightCol * atten * flicker * 2.1;
+            }
+
+            float fogDensity = 0.088;
+            float fogFactor = 1.0 - exp(-pow(camDist * fogDensity, 2.0));
+            vec3 fogColor = vec3(0.018, 0.02, 0.028);
+            vec3 finalColor = mix(litColor, fogColor, clamp(fogFactor, 0.0, 1.0));
+
+            fragColor = vec4(finalColor, 1.0);
+        }`;
+
+        const BLIT_VS = `#version 300 es
+        precision highp float;
+
+        out vec2 vUv;
+
+        void main() {
+            vec2 pos = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+            vUv = pos * 0.5 + 0.5;
+            gl_Position = vec4(pos, 0.0, 1.0);
+        }`;
+
+        const BLIT_FS = `#version 300 es
+        precision highp float;
+
+        in vec2 vUv;
+        uniform sampler2D uScreenTex;
+        uniform vec2 uBlurVec;
+        uniform float uRadialBlur;
+        out vec4 fragColor;
+
+        void main() {
+            vec2 centered = vUv * 2.0 - 1.0;
+
+            // Combine rotational camera turn velocity with radial forward/backward sprint zoom blur
+            vec2 vel = uBlurVec + centered * uRadialBlur;
+            float speed = length(vel);
+
+            vec3 col = texture(uScreenTex, vUv).rgb;
+            if (speed > 0.0004) {
+                // Clamp max blur streak so low-res pixel edges remain readable
+                vec2 clampedVel = vel * min(1.0, 0.055 / speed);
+                const int SAMPLES = 8;
+                vec3 accum = col;
+                for (int i = 1; i < SAMPLES; i++) {
+                    float t = float(i) / float(SAMPLES - 1) - 0.5;
+                    vec2 sampleUv = clamp(vUv + clampedVel * t, vec2(0.001), vec2(0.999));
+                    accum += texture(uScreenTex, sampleUv).rgb;
+                }
+                col = accum / float(SAMPLES);
+            }
+
+            float vignette = 1.0 - dot(centered, centered) * 0.22;
+            col *= clamp(vignette, 0.55, 1.0);
+            fragColor = vec4(col, 1.0);
+        }`;
+
+        function compileShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                const info = gl.getShaderInfoLog(shader);
+                gl.deleteShader(shader);
+                throw new Error('Shader compile error: ' + info);
+            }
+            return shader;
+        }
+
+        function createProgram(gl, vsSrc, fsSrc) {
+            const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
+            const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
+            const prog = gl.createProgram();
+            gl.attachShader(prog, vs);
+            gl.attachShader(prog, fs);
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+                const info = gl.getProgramInfoLog(prog);
+                gl.deleteProgram(prog);
+                throw new Error('Program link error: ' + info);
+            }
+            gl.deleteShader(vs);
+            gl.deleteShader(fs);
+            return prog;
+        }
+
+        // ------------------------------------------------------------------------
+        // 5. LOW-RES PIXEL FRAMEBUFFER (NEAREST-NEIGHBOR UPSCALING)
+        // ------------------------------------------------------------------------
+        class PixelFramebuffer {
+            constructor(gl) {
+                this.gl = gl;
+                this.fbo = gl.createFramebuffer();
+                this.colorTex = gl.createTexture();
+                this.depthRb = gl.createRenderbuffer();
+                this.width = 320;
+                this.height = 220;
+            }
+
+            resize(screenW, screenH) {
+                const gl = this.gl;
+                const aspect = Math.max(0.2, screenW / Math.max(1, screenH));
+                this.height = CONFIG.TARGET_PIXEL_HEIGHT;
+                this.width = Math.max(160, Math.round(this.height * aspect));
+
+                gl.bindTexture(gl.TEXTURE_2D, this.colorTex);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.width, this.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+                gl.bindRenderbuffer(gl.RENDERBUFFER, this.depthRb);
+                gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.width, this.height);
+
+                gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.colorTex, 0);
+                gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depthRb);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            }
+        }
+
+        // ------------------------------------------------------------------------
+        // 6. INFINITE PROCEDURAL DUNGEON GENERATOR & SOLID-COLOR MESH BUILDER
+        // ------------------------------------------------------------------------
+        class DungeonWorld {
+            constructor(gl) {
+                this.gl = gl;
+                this.chunks = new Map();
+                this.gridCache = new Map();
+            }
+
+            clearAll() {
+                for (const chunk of this.chunks.values()) {
+                    this.gl.deleteVertexArray(chunk.vao);
+                    for (const buf of chunk.buffers) {
+                        this.gl.deleteBuffer(buf);
+                    }
+                }
+                this.chunks.clear();
+                this.gridCache.clear();
+            }
+
+            chunkKey(cx, cz) {
+                return `${cx},${cz}`;
+            }
+
+            // Deterministically generates a 16x16 binary maze chunk (0 = open floor, 1 = solid wall)
+            getChunkGrid(cx, cz) {
+                const key = this.chunkKey(cx, cz);
+                if (this.gridCache.has(key)) {
+                    return this.gridCache.get(key);
+                }
+
+                const size = CONFIG.CHUNK_SIZE;
+                const grid = new Uint8Array(size * size);
+                grid.fill(1); // Start all solid walls
+
+                const seed = ((cx * 73856093) ^ (cz * 19349663) ^ CONFIG.WORLD_SEED) >>> 0;
+                const rng = createSeededRNG(seed);
+
+                // Distance-scaled wide-zone probability & scale:
+                // Keeps authentic maze corridors everywhere, while spawning wider halls/chambers
+                // that become more frequent and expansive the further you travel from spawn
+                const chunkDist = Math.hypot(cx, cz);
+                const distFactor = Math.min(1.0, Math.max(0.0, (chunkDist - 0.8) / 8.0));
+                const isWideSector = chunkDist >= 1.0 && (hash2D(cx * 19, cz * 43, CONFIG.WORLD_SEED + 503) < (0.28 + distFactor * 0.42));
+                const sectorWideness = isWideSector ? (0.35 + distFactor * 0.65) : (distFactor * 0.12);
+
+                // Randomized DFS maze carving on odd local coordinates (1..13)
+                const visited = new Uint8Array(size * size);
+                const stack = [[1, 1]];
+                visited[1 * size + 1] = 1;
+                grid[1 * size + 1] = 0;
+
+                const dirs = [
+                    [2, 0],
+                    [-2, 0],
+                    [0, 2],
+                    [0, -2]
+                ];
+
+                while (stack.length > 0) {
+                    const [x, z] = stack[stack.length - 1];
+                    const neighbors = [];
+
+                    for (let i = 0; i < 4; i++) {
+                        const nx = x + dirs[i][0];
+                        const nz = z + dirs[i][1];
+                        if (nx >= 1 && nx <= size - 3 && nz >= 1 && nz <= size - 3) {
+                            if (!visited[nz * size + nx]) {
+                                neighbors.push([nx, nz, x + dirs[i][0] / 2, z + dirs[i][1] / 2]);
+                            }
+                        }
+                    }
+
+                    if (neighbors.length > 0) {
+                        const pick = neighbors[Math.floor(rng() * neighbors.length)];
+                        const [nx, nz, mx, mz] = pick;
+                        visited[nz * size + nx] = 1;
+                        grid[mz * size + mx] = 0;
+                        grid[nz * size + nx] = 0;
+                        stack.push([nx, nz]);
+                    } else {
+                        stack.pop();
+                    }
+                }
+
+                // 1. Keep classic maze corridors mostly intact; only selectively braid walls
+                const braidChance = isWideSector ? (0.14 + sectorWideness * 0.18) : 0.08;
+                for (let z = 1; z <= size - 2; z++) {
+                    for (let x = 1; x <= size - 2; x++) {
+                        if (grid[z * size + x] === 1 && rng() < braidChance) {
+                            grid[z * size + x] = 0;
+                        }
+                    }
+                }
+
+                // 2. Carve distinct wide halls & chambers inside wide sectors, surrounded by normal maze corridors
+                if (isWideSector) {
+                    const roomCount = 1 + (rng() < sectorWideness * 0.75 ? 1 : 0);
+                    for (let r = 0; r < roomCount; r++) {
+                        const rw = 3 + Math.floor(rng() * (2 + sectorWideness * 4));
+                        const rh = 3 + Math.floor(rng() * (2 + sectorWideness * 4));
+                        const rx = 2 + Math.floor(rng() * Math.max(1, size - rw - 3));
+                        const rz = 2 + Math.floor(rng() * Math.max(1, size - rh - 3));
+                        for (let zz = rz; zz < Math.min(size - 2, rz + rh); zz++) {
+                            for (let xx = rx; xx < Math.min(size - 2, rx + rw); xx++) {
+                                grid[zz * size + xx] = 0;
+                            }
+                        }
+                    }
+                }
+
+                // 3. Shared deterministic boundary doorways (standard 1-tile passages + occasional 2-tile wide archways)
+                for (let z = 1; z <= size - 2; z += 2) {
+                    if (hash2D(cx * 31, cz * 97 + z, CONFIG.WORLD_SEED + 11) < 0.48 || (cx === 0 && cz === 0 && z === 1)) {
+                        grid[z * size + 0] = 0;
+                        grid[z * size + 1] = 0;
+                        if (distFactor > 0.25 && z + 1 <= size - 2 && hash2D(cx * 31, cz * 97 + z, CONFIG.WORLD_SEED + 613) < distFactor * 0.55) {
+                            grid[(z + 1) * size + 0] = 0;
+                            grid[(z + 1) * size + 1] = 0;
+                        }
+                    }
+                    if (hash2D((cx + 1) * 31, cz * 97 + z, CONFIG.WORLD_SEED + 11) < 0.48 || (cx === 0 && cz === 0 && z === 1)) {
+                        grid[z * size + (size - 1)] = 0;
+                        grid[z * size + (size - 2)] = 0;
+                        if (distFactor > 0.25 && z + 1 <= size - 2 && hash2D((cx + 1) * 31, cz * 97 + z, CONFIG.WORLD_SEED + 613) < distFactor * 0.55) {
+                            grid[(z + 1) * size + (size - 1)] = 0;
+                            grid[(z + 1) * size + (size - 2)] = 0;
+                        }
+                    }
+                }
+                for (let x = 1; x <= size - 2; x += 2) {
+                    if (hash2D(cx * 53 + x, cz * 131, CONFIG.WORLD_SEED + 29) < 0.48 || (cx === 0 && cz === 0 && x === 1)) {
+                        grid[0 * size + x] = 0;
+                        grid[1 * size + x] = 0;
+                        if (distFactor > 0.25 && x + 1 <= size - 2 && hash2D(cx * 53 + x, cz * 131, CONFIG.WORLD_SEED + 619) < distFactor * 0.55) {
+                            grid[0 * size + (x + 1)] = 0;
+                            grid[1 * size + (x + 1)] = 0;
+                        }
+                    }
+                    if (hash2D(cx * 53 + x, (cz + 1) * 131, CONFIG.WORLD_SEED + 29) < 0.48 || (cx === 0 && cz === 0 && x === 1)) {
+                        grid[(size - 1) * size + x] = 0;
+                        grid[(size - 2) * size + x] = 0;
+                        if (distFactor > 0.25 && x + 1 <= size - 2 && hash2D(cx * 53 + x, (cz + 1) * 131, CONFIG.WORLD_SEED + 619) < distFactor * 0.55) {
+                            grid[(size - 1) * size + (x + 1)] = 0;
+                            grid[(size - 2) * size + (x + 1)] = 0;
+                        }
+                    }
+                }
+
+                // Guarantee starting spawn chamber at (0,0) local (1..3, 1..3) is open
+                if (cx === 0 && cz === 0) {
+                    for (let z = 1; z <= 3; z++) {
+                        for (let x = 1; x <= 3; x++) {
+                            grid[z * size + x] = 0;
+                        }
+                    }
+                }
+
+                this.gridCache.set(key, grid);
+                return grid;
+            }
+
+            // Queries global integer cell coordinates (gx, gz) across chunk boundaries
+            isWall(gx, gz) {
+                const size = CONFIG.CHUNK_SIZE;
+                const cx = Math.floor(gx / size);
+                const cz = Math.floor(gz / size);
+                const lx = ((gx % size) + size) % size;
+                const lz = ((gz % size) + size) % size;
+                const grid = this.getChunkGrid(cx, cz);
+                return grid[lz * size + lx] === 1;
+            }
+
+            // Smooth multi-octave macro elevation field allowing deep descents and high climbs
+            sampleMacroElevation(wx, wz) {
+                // Keep starting chamber and immediate doorway flat at y = 0
+                const distFromSpawn = Math.hypot(wx - 5.0, wz - 5.0);
+                const spawnFlatness = Math.min(1.0, Math.max(0.0, (distFromSpawn - 5.0) / 14.0));
+
+                const s = (CONFIG.WORLD_SEED % 9973) * 0.13;
+                const n1 = Math.sin(wx * 0.042 + s) * Math.cos(wz * 0.042 - s * 0.7);
+                const n2 = Math.sin((wx + wz) * 0.023 + s * 1.9) * 0.85;
+                const n3 = Math.cos((wx - wz) * 0.015 - s * 1.3) * 1.1;
+
+                // Combines deep abyssal descents (-14m+) and high upper galleries (+12m+)
+                const rawElev = (n1 * 4.5 + n2 * 5.5 + n3 * 6.5);
+                return rawElev * spawnFlatness;
+            }
+
+            // Continuous corner elevation (integer grid vertex vx, vz) quantized into clean ramp steps
+            getCornerFloorY(vx, vz) {
+                const cs = CONFIG.CELL_SIZE;
+                const raw = this.sampleMacroElevation(vx * cs, vz * cs);
+                // Quantize to 0.5-unit steps so corridors have crisp flat landings and 1:4 walkable slopes
+                return Math.round(raw * 2.0) * 0.5;
+            }
+
+            // Evaluates exact bilinear floor height at any world (x, z) position
+            getFloorHeightAt(x, z) {
+                const cs = CONFIG.CELL_SIZE;
+                const gx = Math.floor(x / cs);
+                const gz = Math.floor(z / cs);
+                const fx = Math.max(0.0, Math.min(1.0, (x - gx * cs) / cs));
+                const fz = Math.max(0.0, Math.min(1.0, (z - gz * cs) / cs));
+
+                const y00 = this.getCornerFloorY(gx, gz);
+                const y10 = this.getCornerFloorY(gx + 1, gz);
+                const y01 = this.getCornerFloorY(gx, gz + 1);
+                const y11 = this.getCornerFloorY(gx + 1, gz + 1);
+
+                const top = y00 * (1.0 - fx) + y10 * fx;
+                const bot = y01 * (1.0 - fx) + y11 * fx;
+                return top * (1.0 - fz) + bot * fz;
+            }
+
+            // Evaluates ceiling height directly above any world (x, z) position
+            getCeilingHeightAt(x, z) {
+                return this.getFloorHeightAt(x, z) + CONFIG.WALL_HEIGHT;
+            }
+
+            // Generates deterministic randomized solid colors for walls, floors, and ceilings
+            pickSolidColor(gx, gz, surfaceType) {
+                const r1 = hash2D(gx * 17 + surfaceType * 31, gz * 23 + surfaceType * 47, CONFIG.WORLD_SEED + 101);
+                const r2 = hash2D(gx * 41 + surfaceType * 13, gz * 59 + surfaceType * 71, CONFIG.WORLD_SEED + 202);
+                const r3 = hash2D(gx * 73 + surfaceType * 89, gz * 97 + surfaceType * 19, CONFIG.WORLD_SEED + 303);
+
+                if (surfaceType === 0) {
+                    // Floor tiles: vibrant randomized muted dungeon stones & slate hues
+                    return [
+                        0.18 + r1 * 0.45,
+                        0.18 + r2 * 0.45,
+                        0.22 + r3 * 0.48
+                    ];
+                } else if (surfaceType === 1) {
+                    // Ceiling tiles: deeper randomized moody tones
+                    return [
+                        0.12 + r1 * 0.34,
+                        0.12 + r2 * 0.34,
+                        0.15 + r3 * 0.38
+                    ];
+                } else {
+                    // Wall faces: bold randomized solid colors per wall face
+                    return [
+                        0.22 + r1 * 0.72,
+                        0.22 + r2 * 0.72,
+                        0.22 + r3 * 0.72
+                    ];
+                }
+            }
+
+            // Builds face-culled WebGL vertex buffers + torch light list for chunk (cx, cz)
+            buildChunk(cx, cz) {
+                const gl = this.gl;
+                const size = CONFIG.CHUNK_SIZE;
+                const cs = CONFIG.CELL_SIZE;
+                const wh = CONFIG.WALL_HEIGHT;
+
+                const positions = [];
+                const normals = [];
+                const colors = [];
+                const lights = [];
+
+                const pushQuad = (p0, p1, p2, p3, nx, ny, nz, rgb) => {
+                    const verts = [p0, p1, p2, p0, p2, p3];
+                    for (let i = 0; i < 6; i++) {
+                        positions.push(verts[i][0], verts[i][1], verts[i][2]);
+                        normals.push(nx, ny, nz);
+                        colors.push(rgb[0], rgb[1], rgb[2]);
+                    }
+                };
+
+                const pushSlopedQuad = (p0, p1, p2, p3, invertNormal, rgb) => {
+                    // Compute accurate surface normal from quad diagonals so sloped ramps shade realistically
+                    const ux = p2[0] - p0[0], uy = p2[1] - p0[1], uz = p2[2] - p0[2];
+                    const vx = p3[0] - p1[0], vy = p3[1] - p1[1], vz = p3[2] - p1[2];
+                    let nx = uy * vz - uz * vy;
+                    let ny = uz * vx - ux * vz;
+                    let nz = ux * vy - uy * vx;
+                    const len = Math.hypot(nx, ny, nz) || 1.0;
+                    nx /= len; ny /= len; nz /= len;
+                    if (invertNormal) {
+                        nx = -nx; ny = -ny; nz = -nz;
+                    }
+                    pushQuad(p0, p1, p2, p3, nx, ny, nz, rgb);
+                };
+
+                const torchPalette = [
+                    [1.0, 0.62, 0.25],
+                    [1.0, 0.48, 0.18],
+                    [0.95, 0.72, 0.32],
+                    [0.45, 0.85, 1.0],
+                    [0.65, 1.0, 0.45]
+                ];
+
+                for (let lz = 0; lz < size; lz++) {
+                    for (let lx = 0; lx < size; lx++) {
+                        const gx = cx * size + lx;
+                        const gz = cz * size + lz;
+
+                        if (this.isWall(gx, gz)) continue;
+
+                        const x0 = gx * cs;
+                        const x1 = x0 + cs;
+                        const z0 = gz * cs;
+                        const z1 = z0 + cs;
+
+                        // Corner elevations for seamless walkable slopes between upper & lower levels
+                        const fy00 = this.getCornerFloorY(gx, gz);
+                        const fy10 = this.getCornerFloorY(gx + 1, gz);
+                        const fy01 = this.getCornerFloorY(gx, gz + 1);
+                        const fy11 = this.getCornerFloorY(gx + 1, gz + 1);
+
+                        const cy00 = fy00 + wh;
+                        const cy10 = fy10 + wh;
+                        const cy01 = fy01 + wh;
+                        const cy11 = fy11 + wh;
+
+                        // 1. Solid-Colored Sloped/Flat Floor Quad (facing +Y)
+                        const floorCol = this.pickSolidColor(gx, gz, 0);
+                        pushSlopedQuad(
+                            [x0, fy01, z1],
+                            [x1, fy11, z1],
+                            [x1, fy10, z0],
+                            [x0, fy00, z0],
+                            false,
+                            floorCol
+                        );
+
+                        // 2. Solid-Colored Sloped/Flat Ceiling Quad (facing -Y)
+                        const ceilCol = this.pickSolidColor(gx, gz, 1);
+                        pushSlopedQuad(
+                            [x0, cy00, z0],
+                            [x1, cy10, z0],
+                            [x1, cy11, z1],
+                            [x0, cy01, z1],
+                            false,
+                            ceilCol
+                        );
+
+                        // 3. Exposed Neighbor Solid-Colored Wall Quads (Face-Culled, matching sloped floor/ceiling)
+                        // North Wall (gx, gz - 1) -> faces +Z
+                        if (this.isWall(gx, gz - 1)) {
+                            const wallCol = this.pickSolidColor(gx * 4 + 1, gz * 4 + 1, 2);
+                            pushQuad(
+                                [x0, fy00, z0],
+                                [x1, fy10, z0],
+                                [x1, cy10, z0],
+                                [x0, cy00, z0],
+                                0, 0, 1,
+                                wallCol
+                            );
+                        }
+
+                        // South Wall (gx, gz + 1) -> faces -Z
+                        if (this.isWall(gx, gz + 1)) {
+                            const wallCol = this.pickSolidColor(gx * 4 + 2, gz * 4 + 2, 2);
+                            pushQuad(
+                                [x1, fy11, z1],
+                                [x0, fy01, z1],
+                                [x0, cy01, z1],
+                                [x1, cy11, z1],
+                                0, 0, -1,
+                                wallCol
+                            );
+                        }
+
+                        // West Wall (gx - 1, gz) -> faces +X
+                        if (this.isWall(gx - 1, gz)) {
+                            const wallCol = this.pickSolidColor(gx * 4 + 3, gz * 4 + 3, 2);
+                            pushQuad(
+                                [x0, fy01, z1],
+                                [x0, fy00, z0],
+                                [x0, cy00, z0],
+                                [x0, cy01, z1],
+                                1, 0, 0,
+                                wallCol
+                            );
+                        }
+
+                        // East Wall (gx + 1, gz) -> faces -X
+                        if (this.isWall(gx + 1, gz)) {
+                            const wallCol = this.pickSolidColor(gx * 4 + 4, gz * 4 + 4, 2);
+                            pushQuad(
+                                [x1, fy10, z0],
+                                [x1, fy11, z1],
+                                [x1, cy11, z1],
+                                [x1, cy10, z0],
+                                -1, 0, 0,
+                                wallCol
+                            );
+                        }
+
+                        // Deterministic dungeon light placement in open corridors
+                        const lightRoll = hash2D(gx, gz, CONFIG.WORLD_SEED + 777);
+                        const isSpawnLight = (gx === 2 && gz === 2);
+                        if (isSpawnLight || lightRoll < 0.085) {
+                            const avgFloorY = (fy00 + fy10 + fy01 + fy11) * 0.25;
+                            const palIdx = Math.floor(hash2D(gx, gz, CONFIG.WORLD_SEED + 888) * torchPalette.length);
+                            lights.push({
+                                x: x0 + cs * 0.5,
+                                y: avgFloorY + wh * 0.65,
+                                z: z0 + cs * 0.5,
+                                seed: lightRoll * 100.0,
+                                color: isSpawnLight ? [1.0, 0.72, 0.36] : torchPalette[palIdx]
+                            });
+                        }
+                    }
+                }
+
+                const vao = gl.createVertexArray();
+                gl.bindVertexArray(vao);
+
+                const posBuf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(0);
+                gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+                const normBuf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(1);
+                gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+                const colBuf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colors), gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(2);
+                gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+
+                gl.bindVertexArray(null);
+
+                return {
+                    cx,
+                    cz,
+                    vao,
+                    buffers: [posBuf, normBuf, colBuf],
+                    vertexCount: positions.length / 3,
+                    lights
+                };
+            }
+
+            // Streams nearby chunks in and unloads distant chunks
+            updateStreaming(playerX, playerZ) {
+                const chunkWorldSize = CONFIG.CHUNK_SIZE * CONFIG.CELL_SIZE;
+                const pcx = Math.floor(playerX / chunkWorldSize);
+                const pcz = Math.floor(playerZ / chunkWorldSize);
+
+                for (let dz = -CONFIG.LOAD_RADIUS; dz <= CONFIG.LOAD_RADIUS; dz++) {
+                    for (let dx = -CONFIG.LOAD_RADIUS; dx <= CONFIG.LOAD_RADIUS; dx++) {
+                        const cx = pcx + dx;
+                        const cz = pcz + dz;
+                        const key = this.chunkKey(cx, cz);
+                        if (!this.chunks.has(key)) {
+                            this.chunks.set(key, this.buildChunk(cx, cz));
+                        }
+                    }
+                }
+
+                for (const [key, chunk] of this.chunks.entries()) {
+                    if (Math.abs(chunk.cx - pcx) > CONFIG.UNLOAD_RADIUS ||
+                        Math.abs(chunk.cz - pcz) > CONFIG.UNLOAD_RADIUS) {
+                        this.gl.deleteVertexArray(chunk.vao);
+                        for (const buf of chunk.buffers) {
+                            this.gl.deleteBuffer(buf);
+                        }
+                        this.chunks.delete(key);
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------------
+        // 7. FIRST-PERSON PLAYER CONTROLLER & SUBSTEPPED CIRCLE-VS-AABB COLLISION
+        // ------------------------------------------------------------------------
+        class PlayerController {
+            constructor(world) {
+                this.world = world;
+                // Spawn safely inside open starting chamber (gx=2, gz=2)
+                this.x = 2.5 * CONFIG.CELL_SIZE;
+                this.y = 0.0;
+                this.z = 2.5 * CONFIG.CELL_SIZE;
+
+                this.vx = 0.0;
+                this.vy = 0.0;
+                this.vz = 0.0;
+
+                this.yaw = -Math.PI * 0.25;
+                this.pitch = 0.0;
+                this.roll = 0.0;
+
+                this.grounded = true;
+                this.crouching = false;
+                this.currentHeight = CONFIG.PLAYER_HEIGHT_STAND;
+                this.currentEyeHeight = CONFIG.EYE_HEIGHT_STAND;
+                this.bobTimer = 0.0;
+            }
+
+            toggleCrouch() {
+                if (this.crouching) {
+                    const ceilY = this.world.getCeilingHeightAt(this.x, this.z);
+                    if (this.y + CONFIG.PLAYER_HEIGHT_STAND <= ceilY - 0.08) {
+                        this.crouching = false;
+                    }
+                } else {
+                    this.crouching = true;
+                }
+            }
+
+            jump() {
+                if (this.grounded) {
+                    this.vy = CONFIG.JUMP_VELOCITY;
+                    this.grounded = false;
+                }
+            }
+
+            // Circle-vs-AABB depenetration against solid wall cells
+            resolveWallCollisions() {
+                const cs = CONFIG.CELL_SIZE;
+                const r = CONFIG.PLAYER_RADIUS;
+
+                const minGx = Math.floor((this.x - r) / cs);
+                const maxGx = Math.floor((this.x + r) / cs);
+                const minGz = Math.floor((this.z - r) / cs);
+                const maxGz = Math.floor((this.z + r) / cs);
+
+                for (let gz = minGz; gz <= maxGz; gz++) {
+                    for (let gx = minGx; gx <= maxGx; gx++) {
+                        if (!this.world.isWall(gx, gz)) continue;
+
+                        const boxMinX = gx * cs;
+                        const boxMaxX = boxMinX + cs;
+                        const boxMinZ = gz * cs;
+                        const boxMaxZ = boxMinZ + cs;
+
+                        const closestX = Math.max(boxMinX, Math.min(this.x, boxMaxX));
+                        const closestZ = Math.max(boxMinZ, Math.min(this.z, boxMaxZ));
+
+                        const dx = this.x - closestX;
+                        const dz = this.z - closestZ;
+                        const distSq = dx * dx + dz * dz;
+
+                        if (distSq < r * r) {
+                            const dist = Math.sqrt(distSq);
+                            if (dist > 1e-6) {
+                                const overlap = r - dist;
+                                const nx = dx / dist;
+                                const nz = dz / dist;
+                                this.x += nx * overlap;
+                                this.z += nz * overlap;
+
+                                const vn = this.vx * nx + this.vz * nz;
+                                if (vn < 0) {
+                                    this.vx -= vn * nx;
+                                    this.vz -= vn * nz;
+                                }
+                            } else {
+                                // Fallback push-out if center is directly on a box edge
+                                const penLeft = Math.abs(this.x - boxMinX);
+                                const penRight = Math.abs(boxMaxX - this.x);
+                                const penTop = Math.abs(this.z - boxMinZ);
+                                const penBottom = Math.abs(boxMaxZ - this.z);
+                                const minPen = Math.min(penLeft, penRight, penTop, penBottom);
+
+                                if (minPen === penLeft) {
+                                    this.x = boxMinX - r;
+                                    if (this.vx > 0) this.vx = 0;
+                                } else if (minPen === penRight) {
+                                    this.x = boxMaxX + r;
+                                    if (this.vx < 0) this.vx = 0;
+                                } else if (minPen === penTop) {
+                                    this.z = boxMinZ - r;
+                                    if (this.vz > 0) this.vz = 0;
+                                } else {
+                                    this.z = boxMaxZ + r;
+                                    if (this.vz < 0) this.vz = 0;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            update(dt, input) {
+                // 1. Arrow-key camera look
+                if (input.keys.has('ArrowLeft'))  this.yaw += CONFIG.ARROW_LOOK_SPEED_YAW * dt;
+                if (input.keys.has('ArrowRight')) this.yaw -= CONFIG.ARROW_LOOK_SPEED_YAW * dt;
+                if (input.keys.has('ArrowUp'))    this.pitch += CONFIG.ARROW_LOOK_SPEED_PITCH * dt;
+                if (input.keys.has('ArrowDown'))  this.pitch -= CONFIG.ARROW_LOOK_SPEED_PITCH * dt;
+                this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch));
+
+                // 2. Movement Input Vector (WASD)
+                let forwardInput = 0;
+                let strafeInput = 0;
+                if (input.keys.has('KeyW')) forwardInput += 1;
+                if (input.keys.has('KeyS')) forwardInput -= 1;
+                if (input.keys.has('KeyD')) strafeInput += 1;
+                if (input.keys.has('KeyA')) strafeInput -= 1;
+
+                const inputLen = Math.hypot(forwardInput, strafeInput);
+                if (inputLen > 0) {
+                    forwardInput /= inputLen;
+                    strafeInput /= inputLen;
+                }
+
+                // Forward & Right horizontal basis vectors matching firstPersonView
+                const forwardX = -Math.sin(this.yaw);
+                const forwardZ = -Math.cos(this.yaw);
+                const rightX = Math.cos(this.yaw);
+                const rightZ = -Math.sin(this.yaw);
+
+                const wishX = forwardX * forwardInput + rightX * strafeInput;
+                const wishZ = forwardZ * forwardInput + rightZ * strafeInput;
+
+                // 3. Smooth Crouch Height Transition
+                const targetEye = this.crouching ? CONFIG.EYE_HEIGHT_CROUCH : CONFIG.EYE_HEIGHT_STAND;
+                const targetHeight = this.crouching ? CONFIG.PLAYER_HEIGHT_CROUCH : CONFIG.PLAYER_HEIGHT_STAND;
+                const crouchLerp = 1.0 - Math.exp(-14.0 * dt);
+                this.currentEyeHeight += (targetEye - this.currentEyeHeight) * crouchLerp;
+                this.currentHeight += (targetHeight - this.currentHeight) * crouchLerp;
+
+                // 4. Horizontal Acceleration & Exponential Damping
+                const maxSpeed = this.crouching ? CONFIG.MOVE_SPEED_CROUCH : CONFIG.MOVE_SPEED_STAND;
+                const accel = this.grounded ? CONFIG.ACCEL_GROUND : CONFIG.ACCEL_AIR;
+                const friction = this.grounded ? CONFIG.FRICTION_GROUND : CONFIG.FRICTION_AIR;
+
+                const damp = Math.exp(-friction * dt);
+                this.vx *= damp;
+                this.vz *= damp;
+
+                this.vx += wishX * accel * dt;
+                this.vz += wishZ * accel * dt;
+
+                const horizSpeed = Math.hypot(this.vx, this.vz);
+                if (horizSpeed > maxSpeed) {
+                    const scale = maxSpeed / horizSpeed;
+                    this.vx *= scale;
+                    this.vz *= scale;
+                }
+
+                // 5. Substepped Horizontal Integration + Wall Collision Sliding
+                const steps = 3;
+                const subDt = dt / steps;
+                for (let s = 0; s < steps; s++) {
+                    this.x += this.vx * subDt;
+                    this.z += this.vz * subDt;
+                    this.resolveWallCollisions();
+                }
+
+                // 6. Vertical Gravity, Slope Following, Jump & Ceiling Clearance
+                const floorY = this.world.getFloorHeightAt(this.x, this.z);
+                const ceilY = this.world.getCeilingHeightAt(this.x, this.z);
+                const wasGrounded = this.grounded;
+
+                this.vy -= CONFIG.GRAVITY * dt;
+                this.y += this.vy * dt;
+
+                // Snap smoothly to slopes when walking down or stepping up inclines
+                if (this.y <= floorY || (wasGrounded && this.vy <= 0 && (this.y - floorY) < 0.35)) {
+                    this.y = floorY;
+                    this.vy = 0.0;
+                    this.grounded = true;
+                } else {
+                    this.grounded = false;
+                }
+
+                const maxHeadY = ceilY - 0.08;
+                if (this.y + this.currentHeight > maxHeadY) {
+                    this.y = maxHeadY - this.currentHeight;
+                    if (this.vy > 0) this.vy = 0;
+                }
+
+                // 7. Camera Strafe Tilt (Roll left on A, right on D)
+                const targetRoll = -strafeInput * CONFIG.MAX_ROLL_ANGLE;
+                const rollLerp = 1.0 - Math.exp(-12.0 * dt);
+                this.roll += (targetRoll - this.roll) * rollLerp;
+
+                // 8. Subtle Grounded Walking Head-Bob
+                if (this.grounded && horizSpeed > 0.35) {
+                    this.bobTimer += dt * CONFIG.BOB_FREQUENCY * (horizSpeed / CONFIG.MOVE_SPEED_STAND);
+                } else {
+                    this.bobTimer = 0.0;
+                }
+            }
+
+            getEyePosition() {
+                const bobOffset = this.grounded
+                    ? Math.sin(this.bobTimer) * CONFIG.BOB_AMPLITUDE * (this.crouching ? 0.5 : 1.0)
+                    : 0.0;
+                return [
+                    this.x,
+                    this.y + this.currentEyeHeight + bobOffset,
+                    this.z
+                ];
+            }
+        }
+
+        // ------------------------------------------------------------------------
+        // 8. WEBGL2 INITIALIZATION, MENU STATE, INPUT BINDINGS & MAIN RENDER LOOP
+        // ------------------------------------------------------------------------
+        const canvas = document.getElementById('glCanvas');
+        const gl = canvas.getContext('webgl2', {
+            antialias: false,
+            alpha: false,
+            depth: false,
+            powerPreference: 'high-performance'
+        });
+
+        if (!gl) {
+            throw new Error('WebGL2 is not supported in this browser.');
+        }
+
+        const worldProgram = createProgram(gl, WORLD_VS, WORLD_FS);
+        const blitProgram = createProgram(gl, BLIT_VS, BLIT_FS);
+
+        const worldUniforms = {
+            uProj: gl.getUniformLocation(worldProgram, 'uProj'),
+            uView: gl.getUniformLocation(worldProgram, 'uView'),
+            uCameraPos: gl.getUniformLocation(worldProgram, 'uCameraPos'),
+            uTime: gl.getUniformLocation(worldProgram, 'uTime'),
+            uLightCount: gl.getUniformLocation(worldProgram, 'uLightCount'),
+            uLights: gl.getUniformLocation(worldProgram, 'uLights'),
+            uLightColors: gl.getUniformLocation(worldProgram, 'uLightColors')
+        };
+
+        const blitUniforms = {
+            uScreenTex: gl.getUniformLocation(blitProgram, 'uScreenTex'),
+            uBlurVec: gl.getUniformLocation(blitProgram, 'uBlurVec'),
+            uRadialBlur: gl.getUniformLocation(blitProgram, 'uRadialBlur')
+        };
+
+        const blitVao = gl.createVertexArray();
+        const pixelFbo = new PixelFramebuffer(gl);
+        const world = new DungeonWorld(gl);
+        const player = new PlayerController(world);
+
+        // Preload initial chunks around player spawn
+        world.updateStreaming(player.x, player.z);
+
+        // ------------------------------------------------------------------------
+        // 9. MENU & UI STATE MANAGEMENT ("Mazedream" + Randomized "Gawzo")
+        // ------------------------------------------------------------------------
+        const mainMenuEl = document.getElementById('mainMenu');
+        const pauseMenuEl = document.getElementById('pauseMenu');
+        const settingsMenuEl = document.getElementById('settingsMenu');
+        const cornerBrandEl = document.getElementById('cornerBrand');
+        const gawzoWordEl = document.getElementById('gawzoWord');
+        const debugHudEl = document.getElementById('debugHud');
+        const debugFpsEl = document.getElementById('debugFps');
+        const debugCoordsEl = document.getElementById('debugCoords');
+        let debugVisible = false;
+
+        const btnEnterIn = document.getElementById('btnEnterIn');
+        const btnMainSettings = document.getElementById('btnMainSettings');
+        const btnResume = document.getElementById('btnResume');
+        const btnPauseSettings = document.getElementById('btnPauseSettings');
+        const btnQuit = document.getElementById('btnQuit');
+        const btnSettingsBack = document.getElementById('btnSettingsBack');
+        const seedInput = document.getElementById('seedInput');
+        const btnRandomSeed = document.getElementById('btnRandomSeed');
+
+        const sliderSensitivity = document.getElementById('sliderSensitivity');
+        const valSensitivity = document.getElementById('valSensitivity');
+        const sliderPixelHeight = document.getElementById('sliderPixelHeight');
+        const valPixelHeight = document.getElementById('valPixelHeight');
+        const sliderFov = document.getElementById('sliderFov');
+        const valFov = document.getElementById('valFov');
+        const sliderMotionBlur = document.getElementById('sliderMotionBlur');
+        const valMotionBlur = document.getElementById('valMotionBlur');
+
+        let gameState = 'MENU'; // 'MENU' | 'PLAYING' | 'PAUSED' | 'SETTINGS'
+        let settingsReturnState = 'MENU';
+
+        // Randomizes each letter of "Gawzo" into bright retro pixel colors every time
+        function randomizeGawzoColors() {
+            const palette = [
+                '#ff4d6d', '#ff9e00', '#ffe600', '#38b000',
+                '#00f5d4', '#00bbf9', '#9b5de5', '#f15bb5',
+                '#ff6b35', '#70e000', '#4cc9f0', '#f72585'
+            ];
+            const word = 'Gawzo';
+            let html = '';
+            let lastColor = '';
+            for (let i = 0; i < word.length; i++) {
+                let color = palette[Math.floor(Math.random() * palette.length)];
+                if (color === lastColor) {
+                    color = palette[(palette.indexOf(color) + 3) % palette.length];
+                }
+                lastColor = color;
+                html += `<span style="color:${color}">${word[i]}</span>`;
+            }
+            gawzoWordEl.innerHTML = html;
+        }
+
+        function requestCanvasPointerLock() {
+            if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+                try {
+                    const promise = canvas.requestPointerLock();
+                    if (promise && typeof promise.catch === 'function') {
+                        promise.catch(() => {});
+                    }
+                } catch (_) {}
+            }
+        }
+
+        function releaseCanvasPointerLock() {
+            if (document.pointerLockElement === canvas && document.exitPointerLock) {
+                try {
+                    document.exitPointerLock();
+                } catch (_) {}
+            }
+        }
+
+        function setGameState(nextState) {
+            gameState = nextState;
+            input.keys.clear();
+            input.mouseDragging = false;
+
+            mainMenuEl.classList.toggle('hidden', nextState !== 'MENU');
+            pauseMenuEl.classList.toggle('hidden', nextState !== 'PAUSED');
+            settingsMenuEl.classList.toggle('hidden', nextState !== 'SETTINGS');
+            // Keep Mazedream + Developed by Gawzo visible on the bottom-right during menus
+            cornerBrandEl.classList.toggle('hidden', nextState === 'PLAYING');
+
+            if (nextState === 'MENU' || nextState === 'PAUSED') {
+                randomizeGawzoColors();
+            }
+
+            if (nextState === 'PLAYING') {
+                requestCanvasPointerLock();
+            } else {
+                releaseCanvasPointerLock();
+            }
+        }
+
+        function resetPlayerToStart() {
+            player.x = 2.5 * CONFIG.CELL_SIZE;
+            player.z = 2.5 * CONFIG.CELL_SIZE;
+            player.y = world.getFloorHeightAt(player.x, player.z);
+            player.vx = 0.0;
+            player.vy = 0.0;
+            player.vz = 0.0;
+            player.yaw = -Math.PI * 0.25;
+            player.pitch = 0.0;
+            player.roll = 0.0;
+            player.crouching = false;
+            player.grounded = true;
+            world.updateStreaming(player.x, player.z);
+        }
+
+        function applySeedFromInput(generateFreshIfEmpty = false) {
+            let raw = seedInput.value.trim();
+            if (!raw && generateFreshIfEmpty) {
+                raw = generateRandomSeedCode();
+                seedInput.value = raw;
+            }
+            CONFIG.WORLD_SEED = hashSeedString(raw);
+            world.clearAll();
+            resetPlayerToStart();
+        }
+
+        // Pre-fill initial random seed in menu so every session starts fresh
+        seedInput.value = String(CONFIG.WORLD_SEED);
+
+        btnRandomSeed.addEventListener('click', () => {
+            seedInput.value = generateRandomSeedCode();
+            applySeedFromInput(false);
+        });
+
+        seedInput.addEventListener('change', () => {
+            applySeedFromInput(false);
+        });
+
+        seedInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applySeedFromInput(true);
+                setGameState('PLAYING');
+            }
+        });
+
+        btnEnterIn.addEventListener('click', () => {
+            applySeedFromInput(true);
+            setGameState('PLAYING');
+        });
+
+        btnMainSettings.addEventListener('click', () => {
+            settingsReturnState = 'MENU';
+            setGameState('SETTINGS');
+        });
+
+        btnResume.addEventListener('click', () => {
+            setGameState('PLAYING');
+        });
+
+        btnPauseSettings.addEventListener('click', () => {
+            settingsReturnState = 'PAUSED';
+            setGameState('SETTINGS');
+        });
+
+        btnQuit.addEventListener('click', () => {
+            seedInput.value = generateRandomSeedCode();
+            applySeedFromInput(false);
+            setGameState('MENU');
+        });
+
+        btnSettingsBack.addEventListener('click', () => {
+            setGameState(settingsReturnState);
+        });
+
+        sliderSensitivity.addEventListener('input', () => {
+            const mult = parseFloat(sliderSensitivity.value);
+            CONFIG.MOUSE_SENSITIVITY = 0.0024 * mult;
+            valSensitivity.textContent = mult.toFixed(1) + 'x';
+        });
+
+        sliderPixelHeight.addEventListener('input', () => {
+            const h = parseInt(sliderPixelHeight.value, 10);
+            CONFIG.TARGET_PIXEL_HEIGHT = h;
+            valPixelHeight.textContent = h + 'p';
+            pixelFbo.resize(window.innerWidth, window.innerHeight);
+        });
+
+        sliderFov.addEventListener('input', () => {
+            const fov = parseInt(sliderFov.value, 10);
+            CONFIG.FOV_DEGREES = fov;
+            valFov.textContent = String(fov);
+        });
+
+        sliderMotionBlur.addEventListener('input', () => {
+            const mb = parseFloat(sliderMotionBlur.value);
+            CONFIG.MOTION_BLUR_STRENGTH = mb;
+            valMotionBlur.textContent = mb === 0 ? 'OFF' : mb.toFixed(1) + 'x';
+        });
+
+        // Initialize randomized "Gawzo" colors on load
+        randomizeGawzoColors();
+
+        // Resize handler keeping low-res internal framebuffer matched to window aspect
+        function handleResize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            pixelFbo.resize(window.innerWidth, window.innerHeight);
+        }
+        window.addEventListener('resize', handleResize);
+        handleResize();
+
+        // Input State
+        const input = {
+            keys: new Set(),
+            pointerLocked: false,
+            mouseDragging: false,
+            lastMouseX: 0,
+            lastMouseY: 0
+        };
+
+        // Pointer Lock on Canvas Click + Drag Fallback (only while playing)
+        canvas.addEventListener('mousedown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            if (e.button === 0) {
+                input.mouseDragging = true;
+                input.lastMouseX = e.clientX;
+                input.lastMouseY = e.clientY;
+                requestCanvasPointerLock();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            input.mouseDragging = false;
+        });
+
+        document.addEventListener('pointerlockchange', () => {
+            const locked = (document.pointerLockElement === canvas);
+            input.pointerLocked = locked;
+            // If pointer lock was exited via ESC while playing, open pause menu
+            if (!locked && gameState === 'PLAYING') {
+                setGameState('PAUSED');
+            }
+        });
+
+        // Mouse Look (supports both Pointer Lock movementX/Y and click-drag delta)
+        window.addEventListener('mousemove', (e) => {
+            if (gameState !== 'PLAYING') return;
+
+            let dx = 0;
+            let dy = 0;
+
+            if (input.pointerLocked) {
+                dx = e.movementX || 0;
+                dy = e.movementY || 0;
+            } else if (input.mouseDragging) {
+                dx = e.clientX - input.lastMouseX;
+                dy = e.clientY - input.lastMouseY;
+                input.lastMouseX = e.clientX;
+                input.lastMouseY = e.clientY;
+            } else {
+                return;
+            }
+
+            // Clamp huge single-frame mouse spikes
+            dx = Math.max(-120, Math.min(120, dx));
+            dy = Math.max(-120, Math.min(120, dy));
+
+            player.yaw -= dx * CONFIG.MOUSE_SENSITIVITY;
+            player.pitch -= dy * CONFIG.MOUSE_SENSITIVITY;
+            player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
+        });
+
+        // Keyboard Controls (TAB for Debug HUD, ESC for Pause Menu, WASD, Space, Shift, Arrows)
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Tab' || e.key === 'Tab') {
+                e.preventDefault();
+                if (!e.repeat) {
+                    debugVisible = !debugVisible;
+                    debugHudEl.classList.toggle('hidden', !debugVisible);
+                }
+                return;
+            }
+
+            if (e.code === 'Escape' || e.key === 'Escape') {
+                e.preventDefault();
+                if (!e.repeat) {
+                    if (gameState === 'PLAYING') {
+                        setGameState('PAUSED');
+                    } else if (gameState === 'PAUSED') {
+                        setGameState('PLAYING');
+                    } else if (gameState === 'SETTINGS') {
+                        setGameState(settingsReturnState);
+                    }
+                }
+                return;
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            const key = e.key.toLowerCase();
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (!e.repeat) {
+                if (e.code === 'Space') {
+                    player.jump();
+                } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.key === 'Shift') {
+                    player.toggleCrouch();
+                }
+            }
+            input.keys.add(e.code);
+            if (key === 'w') input.keys.add('KeyW');
+            if (key === 'a') input.keys.add('KeyA');
+            if (key === 's') input.keys.add('KeyS');
+            if (key === 'd') input.keys.add('KeyD');
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            input.keys.delete(e.code);
+            if (key === 'w') input.keys.delete('KeyW');
+            if (key === 'a') input.keys.delete('KeyA');
+            if (key === 's') input.keys.delete('KeyS');
+            if (key === 'd') input.keys.delete('KeyD');
+        });
+
+        window.addEventListener('blur', () => {
+            input.keys.clear();
+            input.mouseDragging = false;
+        });
+
+        // Preallocated matrices & uniform arrays
+        const projMatrix = new Float32Array(16);
+        const viewMatrix = new Float32Array(16);
+        const lightPosData = new Float32Array(CONFIG.MAX_LIGHTS * 4);
+        const lightColData = new Float32Array(CONFIG.MAX_LIGHTS * 3);
+
+        let lastTime = performance.now();
+        let prevYaw = player.yaw;
+        let prevPitch = player.pitch;
+        let smoothBlurX = 0.0;
+        let smoothBlurY = 0.0;
+        let smoothRadialBlur = 0.0;
+        let fpsFrames = 0;
+        let fpsLastSample = lastTime;
+        let currentFps = 60;
+
+        function renderLoop(now) {
+            const dt = Math.min(0.05, Math.max(0.0001, (now - lastTime) * 0.001));
+            lastTime = now;
+            const elapsedSec = now * 0.001;
+
+            fpsFrames++;
+            if (now - fpsLastSample >= 250) {
+                currentFps = Math.round((fpsFrames * 1000) / (now - fpsLastSample));
+                fpsFrames = 0;
+                fpsLastSample = now;
+            }
+
+            if (debugVisible) {
+                debugFpsEl.textContent = `FPS: ${currentFps}`;
+                debugCoordsEl.textContent = `Coords: X${player.x.toFixed(2)} Y${player.y.toFixed(2)} Z${player.z.toFixed(2)}`;
+            }
+
+            if (gameState === 'PLAYING') {
+                // Update player physics & stream infinite maze chunks
+                player.update(dt, input);
+                world.updateStreaming(player.x, player.z);
+            } else if (gameState === 'MENU') {
+                // Slow atmospheric camera sway in the background of the main menu
+                player.yaw = -Math.PI * 0.25 + Math.sin(elapsedSec * 0.22) * 0.35;
+                player.pitch = Math.sin(elapsedSec * 0.17) * 0.06;
+                player.roll = 0.0;
+            }
+
+            // Compute angular camera velocity & directional movement velocity for motion blur
+            const yawVel = (player.yaw - prevYaw) / dt;
+            const pitchVel = (player.pitch - prevPitch) / dt;
+            prevYaw = player.yaw;
+            prevPitch = player.pitch;
+
+            const forwardX = -Math.sin(player.yaw);
+            const forwardZ = -Math.cos(player.yaw);
+            const rightX = Math.cos(player.yaw);
+            const rightZ = -Math.sin(player.yaw);
+
+            const forwardSpeed = player.vx * forwardX + player.vz * forwardZ;
+            const strafeSpeed = player.vx * rightX + player.vz * rightZ;
+
+            const mbStrength = (gameState === 'PLAYING') ? CONFIG.MOTION_BLUR_STRENGTH : 0.0;
+            const targetBlurX = (yawVel * 0.0075 - strafeSpeed * 0.0012) * mbStrength;
+            const targetBlurY = (-pitchVel * 0.0075 - player.vy * 0.0009) * mbStrength;
+            const targetRadial = (forwardSpeed * 0.0024) * mbStrength;
+
+            const blurLerp = 1.0 - Math.exp(-24.0 * dt);
+            smoothBlurX += (targetBlurX - smoothBlurX) * blurLerp;
+            smoothBlurY += (targetBlurY - smoothBlurY) * blurLerp;
+            smoothRadialBlur += (targetRadial - smoothRadialBlur) * blurLerp;
+
+            const [eyeX, eyeY, eyeZ] = player.getEyePosition();
+
+            // Collect closest 16 torch lights around the player
+            const candidateLights = [];
+            for (const chunk of world.chunks.values()) {
+                for (let i = 0; i < chunk.lights.length; i++) {
+                    const l = chunk.lights[i];
+                    const dx = l.x - eyeX;
+                    const dy = l.y - eyeY;
+                    const dz = l.z - eyeZ;
+                    const distSq = dx * dx + dy * dy + dz * dz;
+                    if (distSq < 196.0) {
+                        candidateLights.push({ light: l, distSq });
+                    }
+                }
+            }
+            candidateLights.sort((a, b) => a.distSq - b.distSq);
+
+            const activeLightCount = Math.min(CONFIG.MAX_LIGHTS, candidateLights.length);
+            for (let i = 0; i < activeLightCount; i++) {
+                const l = candidateLights[i].light;
+                lightPosData[i * 4 + 0] = l.x;
+                lightPosData[i * 4 + 1] = l.y;
+                lightPosData[i * 4 + 2] = l.z;
+                lightPosData[i * 4 + 3] = l.seed;
+
+                lightColData[i * 3 + 0] = l.color[0];
+                lightColData[i * 3 + 1] = l.color[1];
+                lightColData[i * 3 + 2] = l.color[2];
+            }
+
+            // Pass 1: Render 3D scene into low-resolution pixel framebuffer
+            gl.bindFramebuffer(gl.FRAMEBUFFER, pixelFbo.fbo);
+            gl.viewport(0, 0, pixelFbo.width, pixelFbo.height);
+            gl.enable(gl.DEPTH_TEST);
+            gl.enable(gl.CULL_FACE);
+            gl.cullFace(gl.BACK);
+
+            gl.clearColor(0.02, 0.022, 0.03, 1.0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+            gl.useProgram(worldProgram);
+
+            const aspect = pixelFbo.width / Math.max(1, pixelFbo.height);
+            Mat4.perspective(projMatrix, (CONFIG.FOV_DEGREES * Math.PI) / 180, aspect, 0.1, 45.0);
+            Mat4.firstPersonView(viewMatrix, eyeX, eyeY, eyeZ, player.yaw, player.pitch, player.roll);
+
+            gl.uniformMatrix4fv(worldUniforms.uProj, false, projMatrix);
+            gl.uniformMatrix4fv(worldUniforms.uView, false, viewMatrix);
+            gl.uniform3f(worldUniforms.uCameraPos, eyeX, eyeY, eyeZ);
+            gl.uniform1f(worldUniforms.uTime, elapsedSec);
+            gl.uniform1i(worldUniforms.uLightCount, activeLightCount);
+            gl.uniform4fv(worldUniforms.uLights, lightPosData);
+            gl.uniform3fv(worldUniforms.uLightColors, lightColData);
+
+            for (const chunk of world.chunks.values()) {
+                if (chunk.vertexCount === 0) continue;
+                gl.bindVertexArray(chunk.vao);
+                gl.drawArrays(gl.TRIANGLES, 0, chunk.vertexCount);
+            }
+            gl.bindVertexArray(null);
+
+            // Pass 2: Blit low-res pixel buffer onto full-screen canvas with vignette
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.disable(gl.DEPTH_TEST);
+            gl.disable(gl.CULL_FACE);
+
+            gl.useProgram(blitProgram);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, pixelFbo.colorTex);
+            gl.uniform1i(blitUniforms.uScreenTex, 0);
+            gl.uniform2f(blitUniforms.uBlurVec, smoothBlurX, smoothBlurY);
+            gl.uniform1f(blitUniforms.uRadialBlur, smoothRadialBlur);
+
+            gl.bindVertexArray(blitVao);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.bindVertexArray(null);
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        requestAnimationFrame(renderLoop);
+    })();
+    </script>
+</body>
+</html>
